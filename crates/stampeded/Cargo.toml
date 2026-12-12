@@ -28,7 +28,7 @@ cli = ["dep:tracing-subscriber", "dep:anyhow"]
 # HTTP API and the SSE job-event stream.
 http = ["dep:rama", "dep:rama-http-backend"]
 # The live dashboard.
-dashboard = ["http"]
+dashboard = ["http", "dep:atlas-monkey"]
 # MCP control plane.
 mcp = ["dep:mcp-host", "dep:schemars"]
 # 3D game world visualization of the job queue state.
@@ -62,6 +62,7 @@ priority-machines.workspace = true
 rama = { workspace = true, optional = true }
 rama-http-backend = { workspace = true, optional = true }
 rama-x-threejs = { workspace = true, optional = true }
+atlas-monkey = { workspace = true, optional = true, features = ["theme-toggle"] }
 mcp-host = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 vitals-machines = { workspace = true, optional = true }
@@ -70,6 +71,7 @@ anyhow = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "test-util"] }
+atlas-monkey = { workspace = true, features = ["bundle"] }
 
 [[bin]]
 name = "stampeded"

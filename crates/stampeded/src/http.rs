@@ -91,6 +91,7 @@ where
         let r = router(state.clone())
             // Datastar served from the binary, not a CDN.
             .with_get("/dashboard/style.css", dashboard::style)
+            .with_get("/dashboard/theme-toggle.js", dashboard::theme_toggle)
             .with_get("/dashboard/datastar.js", dashboard::script)
             .with_get("/dashboard/datastar.js.map", dashboard::script_map);
 

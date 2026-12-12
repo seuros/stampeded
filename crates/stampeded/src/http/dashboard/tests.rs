@@ -378,7 +378,8 @@ fn every_datastar_attribute_on_the_page_exists() {
             .chars()
             .take_while(|c| c.is_ascii_lowercase() || *c == '-')
             .collect();
-        if attr.is_empty() {
+        // The theme's own hook (the light/dark button), not Datastar's.
+        if attr.is_empty() || attr == "mode-toggle" {
             continue;
         }
         seen += 1;
@@ -478,4 +479,20 @@ fn the_tenant_panel_bars_each_tenants_share_of_the_backlog() {
 
     // An empty table would read as "no tenants exist".
     assert_eq!(tenant_panel(&[]), r#"<div id="tenants"></div>"#);
+}
+
+/// The theme is generated once and kept in the tree. `ATLAS_MONKEY_UPDATE=1 cargo test` rewrites it.
+#[test]
+fn theme_is_current() {
+    let theme = atlas_monkey::bundle::bundle(&[
+        "base",
+        "panels",
+        "layout",
+        "tables",
+        "feedback",
+        "controls",
+        "theme-toggle",
+    ])
+    .unwrap();
+    theme.sync_css("src/http/dashboard/atlas-monkey.css").unwrap();
 }

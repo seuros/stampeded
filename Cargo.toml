@@ -34,9 +34,11 @@ rama = { version = "0.4", default-features = false, features = ["http-backend", 
 # rama re-exports its HTTP server only under `http-full`, which also brings DNS
 # (bindgen, so libclang), compression (zstd, zlib) and WebSockets; none is used.
 rama-http-backend = { version = "0.4", default-features = false }
-mcp-host = { version = "0.28.5", features = ["macros", "stdio"] }
+mcp-host = { version = "0.29.0", features = ["macros", "stdio"] }
 # The game page's three.js, served under hashed URLs, and its Datastar glue.
 rama-x-threejs = "0.1.0"
+# The dashboard theme: runtime assets only; the stylesheet itself is generated once and kept in the tree.
+atlas-monkey = { version = "0.1.0", default-features = false }
 schemars = "1"
 
 # The machines family.

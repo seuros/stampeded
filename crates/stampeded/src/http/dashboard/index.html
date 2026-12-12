@@ -8,25 +8,24 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>
 <rect width='16' height='16' rx='3' fill='%23080b10'/>
 <path d='M8 2l6 6-6 6-6-6z' fill='%23e8a95b'/></svg>">
+  <script src="/dashboard/theme-toggle.js"></script>
   <script type="module" src="/dashboard/datastar.js"></script>
   <link rel="stylesheet" href="/dashboard/style.css">
 </head>
 <body data-init="@get('__STREAM__')">
   <header class="masthead">
-    <div class="brand">
-      <h1>Stampeded</h1>
-      <span class="dim">Queue monitor</span>
-    </div>
-    <div class="status">
-      <span id="wakeups" class="badge dim" role="status">Connecting…</span>
-      <span class="badge dim">Read-only</span>
+    <a class="brand" href="#queues"><span class="brand__mark" aria-hidden="true">◈</span><span>STAMPEDED<span class="brand__dim"> / QUEUE MONITOR</span></span></a>
+    <nav class="masthead__nav" aria-label="Dashboard sections">
+      <a href="#queues">Queues</a>
+      <a href="#job-browser">Jobs</a>
+      <a href="#overview">Overview</a>
+    </nav>
+    <div class="masthead__right">
+      <span id="wakeups" class="badge" role="status">Connecting…</span>
+      <span class="badge">Read-only</span>
+      <button class="mode-toggle" data-mode-toggle type="button" aria-label="Toggle dark or light mode"></button>
     </div>
   </header>
-  <nav class="actions" aria-label="Dashboard sections">
-    <a href="#queues">Queues</a>
-    <a href="#job-browser">Jobs</a>
-    <a href="#overview">Overview</a>
-  </nav>
   <noscript><p>Enable JavaScript to receive live dashboard data.</p></noscript>
   <main class="dashboard">
     <div class="workbench">

@@ -38,7 +38,12 @@ const TENANT_TTL: Duration = Duration::from_secs(5);
 const JOB_LIMIT: i64 = 40;
 
 const INDEX: &str = include_str!("dashboard/index.html");
-const STYLE: &str = include_str!("dashboard/style.css");
+// The shared theme (generated once, kept in the tree; a test fails when it is stale) and then the few rules
+// that are the dashboard's own.
+const STYLE: &str = concat!(
+    include_str!("dashboard/atlas-monkey.css"),
+    include_str!("dashboard/style.css")
+);
 const QUERY_VALUE: &pct::AsciiSet = &pct::NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
@@ -200,8 +205,14 @@ pub(crate) fn wakeup_badge(status: WakeupStatus) -> (&'static str, &'static str)
 
 fn render_wakeups(state: &ApiState) -> Option<Event<PatchElements>> {
     let (class, text) = wakeup_badge(state.wakeups);
+    // "dim" is no tone: the badge keeps its neutral colour.
+    let tone = if class == "dim" {
+        String::new()
+    } else {
+        format!(r#" data-tone="{class}""#)
+    };
     patch(&format!(
-        r#"<span id="wakeups" class="badge {class}" role="status">
+        r#"<span id="wakeups" class="badge"{tone} role="status">
                {text}</span>"#
     ))
 }
@@ -217,6 +228,14 @@ pub async fn style() -> impl IntoResponse {
 /// rama's copy matches the `PatchElements` encoder that generates the events.
 pub async fn script() -> impl IntoResponse {
     rama::http::service::web::response::DatastarScript::new()
+}
+
+/// The light/dark switch, run in `<head>` so the stored mode applies before first paint.
+pub async fn theme_toggle() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        atlas_monkey::assets::THEME_TOGGLE.text,
+    )
 }
 
 /// The Datastar source map, which devtools request from datastar.js.
@@ -240,7 +259,7 @@ async fn render_queues(state: &ApiState, p: &Params) -> Option<Event<PatchElemen
         r#"<section id="queues" class="widget" tabindex="-1">
              <h2>queues</h2>
              <p class="hint">Select a queue or state to browse its jobs.</p>
-             <div class="t"><table><tr><th>queue</th><th>state</th>
+             <div class="table-wrap"><table class="table"><tr><th>queue</th><th>state</th>
              <th class="n">jobs</th><th class="n">oldest</th></tr>"#,
     );
     if rows.is_empty() {
@@ -291,7 +310,7 @@ async fn render_destinations(state: &ApiState) -> Option<String> {
     let mut html = String::from(
         r#"<div id="destinations" class="widget"><h2>destinations
              <span class="dim">· observed from job rows, last hour</span></h2>
-             <div class="t"><table><tr><th>destination</th>
+             <div class="table-wrap"><table class="table"><tr><th>destination</th>
              <th class="n">refused</th><th class="n">throttled</th>
              <th class="n">failed</th><th class="n">waiting</th>
              <th>state</th></tr>"#,
@@ -332,7 +351,7 @@ fn tenant_panel(rows: &[crate::queue::TenantLoad]) -> String {
     let mut html = String::from(
         r#"<div id="tenants" class="widget"><h2>tenants
              <span class="dim">· live jobs, busiest first</span></h2>
-             <div class="t"><table><tr><th>tenant</th><th class="n">waiting</th>
+             <div class="table-wrap"><table class="table"><tr><th>tenant</th><th class="n">waiting</th>
              <th class="n">running</th><th class="n">throttled</th>
              <th>share</th></tr>"#,
     );
@@ -367,7 +386,7 @@ async fn render_failures(state: &ApiState) -> Option<String> {
     let mut html = String::from(
         r#"<div id="failures" class="widget"><h2>failures
              <span class="dim">· clustered by fingerprint</span></h2>
-             <div class="t"><table><tr><th class="n">n</th><th>kind</th>
+             <div class="table-wrap"><table class="table"><tr><th class="n">n</th><th>kind</th>
              <th>destination</th><th>error</th></tr>"#,
     );
     for r in rows {
@@ -399,7 +418,7 @@ async fn render_schedules(state: &ApiState) -> Option<String> {
 
     let mut html = String::from(
         r#"<div id="schedules" class="widget"><h2>schedules</h2>
-             <div class="t"><table><tr><th>key</th><th>rule</th><th>task</th>
+             <div class="table-wrap"><table class="table"><tr><th>key</th><th>rule</th><th>task</th>
              <th>next</th><th>last</th></tr>"#,
     );
     for r in rows {
@@ -429,13 +448,13 @@ async fn render_jobs(state: &ApiState, p: &Params) -> Option<Event<PatchElements
     let mut html = format!(
         r#"<div id="jobs" class="widget"><h2>jobs
              <span class="dim">· {q}, newest first</span></h2>
-             <nav class="actions" aria-label="Job state">"#,
+             <nav class="row" aria-label="Job state">"#,
         q = esc(p.queue())
     );
     for s in std::iter::once("").chain(JobState::ALL.map(JobState::as_str)) {
         let _ = write!(
             html,
-            r#"<a{on} href="{href}">{label}</a>"#,
+            r#"<a class="chip"{on} href="{href}">{label}</a>"#,
             on = current(p.state().unwrap_or("") == s),
             href = p.link(None, Some(s), ""),
             label = if s.is_empty() { "all" } else { s },
@@ -463,7 +482,7 @@ async fn render_jobs(state: &ApiState, p: &Params) -> Option<Event<PatchElements
     };
 
     html.push_str(
-        r#"<div class="t"><table><tr><th>task / id</th><th class="n">try</th>
+        r#"<div class="table-wrap"><table class="table"><tr><th>task / id</th><th class="n">try</th>
              <th>state</th><th>progress</th><th>error</th></tr>"#,
     );
 
@@ -512,7 +531,7 @@ async fn render_job(state: &ApiState, p: &Params) -> Option<Event<PatchElements>
     let mut html = format!(
         r#"<div id="job" class="widget"><div class="widget-head">
              <h2>Job details</h2>
-             <a class="action" href="{back}">Close details</a>
+             <a class="btn" href="{back}">Close details</a>
              </div>"#,
         back = p.link(None, None, ""),
     );
@@ -537,7 +556,7 @@ async fn render_job(state: &ApiState, p: &Params) -> Option<Event<PatchElements>
 
     let _ = write!(
         html,
-        r#"<div class="t"><table><tr><th>id</th><td colspan="3">{id}</td></tr>
+        r#"<div class="table-wrap"><table class="table"><tr><th>id</th><td colspan="3">{id}</td></tr>
            <tr><th>task</th><td>{task}</td>
                <th>state</th><td class="{sc}">{st}</td></tr>
            <tr><th>attempt</th><td>{a} of {m}</td><th>interruptions</th><td>{i} of {mi}</td></tr>"#,
@@ -589,7 +608,7 @@ async fn render_job(state: &ApiState, p: &Params) -> Option<Event<PatchElements>
 
     // Retry ceilings from the row's policy; full jitter lands each retry below them.
     if !j.state.is_terminal() && j.attempt < j.max_attempts {
-        html.push_str(r#"<h2>retry schedule <span class="dim">· upper bound; the worker jitters below it</span></h2><div class="t"><table><tr><th>attempt</th><th>at most</th></tr>"#);
+        html.push_str(r#"<h2>retry schedule <span class="dim">· upper bound; the worker jitters below it</span></h2><div class="table-wrap"><table class="table"><tr><th>attempt</th><th>at most</th></tr>"#);
         for n in j.attempt..j.max_attempts.min(j.attempt + 6) {
             // unsigned_abs is exact: CHECKs keep the policy positive, `n.max(1) - 1` >= 0.
             let ceiling = u64::from(j.backoff_base_ms.unsigned_abs())
@@ -606,7 +625,7 @@ async fn render_job(state: &ApiState, p: &Params) -> Option<Event<PatchElements>
     }
 
     if let Some(errors) = j.errors.as_array().filter(|e| !e.is_empty()) {
-        html.push_str(r#"<h2>history</h2><div class="t"><table><tr><th>attempt</th><th>kind</th><th>when</th><th>error</th></tr>"#);
+        html.push_str(r#"<h2>history</h2><div class="table-wrap"><table class="table"><tr><th>attempt</th><th>kind</th><th>when</th><th>error</th></tr>"#);
         for e in errors {
             let exit = match e["exit_status"].as_i64() {
                 Some(137) => " [exit 137 = OOM]".to_string(),
@@ -701,7 +720,7 @@ async fn render_health(state: &ApiState) -> Option<String> {
     let mut html = String::from(r#"<div id="health" class="widget">"#);
 
     if !behind.is_empty() {
-        html.push_str(r#"<h2 class="bad">autovacuum is behind</h2><div class="t"><table>"#);
+        html.push_str(r#"<h2 class="bad">autovacuum is behind</h2><div class="table-wrap"><table class="table">"#);
         for r in behind {
             let _ = write!(
                 html,
@@ -719,7 +738,7 @@ async fn render_health(state: &ApiState) -> Option<String> {
         && !silent.is_empty()
     {
         html.push_str(
-            r#"<h2 class="warn">partitions without a wakeup trigger</h2><div class="t"><table>"#,
+            r#"<h2 class="warn">partitions without a wakeup trigger</h2><div class="table-wrap"><table class="table">"#,
         );
         for p in &silent {
             let _ = write!(
@@ -731,7 +750,7 @@ async fn render_health(state: &ApiState) -> Option<String> {
         html.push_str("</table></div>");
     }
 
-    html.push_str(r#"<h2>workers</h2><div class="t"><table><tr><th>worker</th><th class="n">heartbeat</th></tr>"#);
+    html.push_str(r#"<h2>workers</h2><div class="table-wrap"><table class="table"><tr><th>worker</th><th class="n">heartbeat</th></tr>"#);
     if workers.is_empty() {
         html.push_str(r#"<tr><td colspan="2" class="dim">none registered</td></tr>"#);
     }
@@ -768,7 +787,7 @@ fn render_trends(series: &[(String, Vec<trends::Point>)], now: Instant) -> Strin
     let mut html = format!(
         r#"<div id="trends" class="widget"><h2>trends
              <span class="dim">· last {}</span></h2>
-             <div class="t"><table><tr><th>queue</th>
+             <div class="table-wrap"><table class="table"><tr><th>queue</th>
              <th class="n">done/s</th><th></th><th class="n">waiting</th>
              <th></th><th class="n">oldest</th><th></th></tr>"#,
         format_age(span),
