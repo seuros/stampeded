@@ -1,4 +1,4 @@
-/* The dashboard's own rules. Colour, spacing and type come from the theme (atlas-monkey.css); what is here is
+/* The dashboard's own rules. Colour, spacing and type come from the atlas-monkey crate, prepended at runtime; what is here is
    layout and the names the renderers use that the theme has no word for. */
 body { padding: 0 0 var(--space-6); font: var(--fs-sm)/1.55 var(--font); }
 main, footer, noscript { width: min(100rem, 100% - 2 * var(--space-5)); margin-inline: auto; }
@@ -25,20 +25,20 @@ p + p { margin-top: var(--space-3) }
 .widget { min-width: 0; padding: var(--space-4) }
 .widget-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3) }
 .widget-head h2 { margin: 0 }
+.table-wrap + h2 { margin-top: var(--space-5) }
 #job:empty, #trends:empty, #tenants:empty, #destinations:empty, #failures:empty, #schedules:empty { display: none }
 [tabindex="-1"] { scroll-margin-top: var(--space-3) }
 .hint { margin-bottom: var(--space-3); font-size: var(--fs-sm) }
 
 main a:not(.btn, .chip) { color: var(--accent-text); text-underline-offset: .22em }
-.chip { text-decoration: none }
 .masthead { padding-inline: var(--space-5) }
 td a[aria-current] { font-weight: 700 }
 .row { margin-bottom: var(--space-3) }
 .chip[aria-current] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text) }
-.job-id { color: var(--muted); margin-inline-start: var(--space-1) }
+/* inline-block: the link's underline stays on the task name. */
+.job-id { display: inline-block; color: var(--muted); margin-inline-start: var(--space-2) }
 
 .table-wrap { min-width: 0; border: 0; background: none }
-.table { width: max-content; max-width: 100% }
 .table th, .table td { padding: 5px var(--space-4) 5px 0; white-space: nowrap }
 .table th:last-child, .table td:last-child { padding-inline-end: var(--space-1) }
 .table tbody tr:hover, .table tr:focus-within td { background: var(--panel-2) }

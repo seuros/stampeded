@@ -208,6 +208,7 @@ pub fn server(name: &str, version: &str, allow_writes: bool) -> mcp_host::server
             response_drain_timeout: Duration::from_secs(2),
             max_client_request_timeout: Duration::from_mins(1),
             max_task_ttl: Duration::from_mins(10),
+            max_tasks: 1024,
         })
 }
 

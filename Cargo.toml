@@ -12,7 +12,7 @@ authors = ["Abdelkader Boudih"]
 [workspace.dependencies]
 # Path for the workspace, version for crates.io; release-please bumps both.
 stampeded = { path = "crates/stampeded", version = "0.18.0", default-features = false }
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "signal", "sync", "net"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time", "signal", "sync", "net"] }
 # No TLS backend here: each final artifact picks one (stampeded's `tls-aws-lc` /
 # `tls-ring`), so an app embedding the library keeps its own.
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "json", "macros", "migrate"] }
@@ -30,21 +30,21 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Optional, behind features.
-rama = { version = "0.4", default-features = false, features = ["http-backend", "tcp"] }
+rama = { version = "0.5", default-features = false, features = ["http-backend", "tcp"] }
 # rama re-exports its HTTP server only under `http-full`, which also brings DNS
 # (bindgen, so libclang), compression (zstd, zlib) and WebSockets; none is used.
-rama-http-backend = { version = "0.4", default-features = false }
-mcp-host = { version = "0.29.0", features = ["macros", "stdio"] }
+rama-http-backend = { version = "0.5", default-features = false }
+mcp-host = { version = "0.39", features = ["macros", "stdio"] }
 # The game page's three.js, served under hashed URLs, and its Datastar glue.
-rama-x-threejs = "0.1.0"
-# The dashboard theme: runtime assets only; the stylesheet itself is generated once and kept in the tree.
-atlas-monkey = { version = "0.1.0", default-features = false }
+rama-x-threejs = "0.2"
+# The dashboard theme, served from the crate.
+atlas-monkey = { version = "0.4.2", default-features = false }
 schemars = "1"
 
 # The machines family.
 state-machines = "0.36"
 chrono-machines = "0.13"
-breaker-machines = { version = "0.27", features = ["async"] }
+breaker-machines = { version = "0.27.3", features = ["async"] }
 throttle-machines = { version = "0.6.1", features = ["std"] }
 deadline-machines = { version = "0.6", features = ["tokio"] }
 # The queue planner.
@@ -53,7 +53,7 @@ behavior-machines-circuit = "0.6.3"
 # Which queue to claim from next.
 priority-machines = "0.7"
 # Host-vitals admission (disk, thermal), behind stampeded's `vitals` feature.
-vitals-machines = { version = "0.6", features = ["probe"] }
+vitals-machines = { version = "0.6.1", features = ["probe"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

@@ -108,7 +108,7 @@ impl HostAdmission {
 
 /// What a worker listing says about a row's `metadata->'vitals'`: why it claims nothing, or
 /// `None` while it claims. Any runtime's worker may have written it.
-#[cfg(any(feature = "http", feature = "mcp"))]
+#[cfg(any(feature = "dashboard", feature = "mcp"))]
 pub fn paused_note(vitals: Option<&serde_json::Value>) -> Option<String> {
     let vitals = vitals?;
     if vitals["admitting"] != false {
