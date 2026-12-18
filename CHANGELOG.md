@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/seuros/stampeded/compare/stampeded-v0.18.0...stampeded-v0.19.0) (2026-12-18)
+
+
+### Features
+
+* **dashboard:** use the atlas-monkey theme ([fbabc27](https://github.com/seuros/stampeded/commit/fbabc27c569d8306b87bc911eefaa813ceb73f72))
+
 ## [0.18.0](https://github.com/seuros/stampeded/compare/stampeded-v0.17.0...stampeded-v0.18.0) (2026-11-28)
 
 
