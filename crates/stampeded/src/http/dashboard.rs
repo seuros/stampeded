@@ -17,6 +17,7 @@ use serde::Deserialize;
 use std::convert::Infallible;
 // `let _ = write!` into a String below: String's fmt::Write never errors.
 use std::fmt::Write as _;
+use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 use tracing::warn;
 
@@ -38,12 +39,16 @@ const TENANT_TTL: Duration = Duration::from_secs(5);
 const JOB_LIMIT: i64 = 40;
 
 const INDEX: &str = include_str!("dashboard/index.html");
-// The shared theme (generated once, kept in the tree; a test fails when it is stale) and then the few rules
-// that are the dashboard's own.
-const STYLE: &str = concat!(
-    include_str!("dashboard/atlas-monkey.css"),
-    include_str!("dashboard/style.css")
-);
+/// The atlas-monkey stylesheets this build enables, then the dashboard's own rules: one file, so a page
+/// mounted next to the dashboard links it alone.
+static STYLE: LazyLock<String> = LazyLock::new(|| {
+    atlas_monkey::assets::ENABLED
+        .iter()
+        .filter(|asset| asset.load == atlas_monkey::assets::Load::Link)
+        .map(|asset| asset.text)
+        .chain([include_str!("dashboard/style.css")])
+        .collect()
+});
 const QUERY_VALUE: &pct::AsciiSet = &pct::NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
@@ -220,7 +225,10 @@ fn render_wakeups(state: &ApiState) -> Option<Event<PatchElements>> {
 /// The stylesheet, public like Datastar so a page mounted next to the
 /// dashboard can link it and look the same.
 pub async fn style() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], STYLE)
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        STYLE.as_str(),
+    )
 }
 
 /// Datastar itself, served from the binary so the console works air-gapped.
@@ -503,14 +511,14 @@ async fn render_jobs(state: &ApiState, p: &Params) -> Option<Event<PatchElements
         let _ = write!(
             html,
             r#"<tr id="job-row-{id}"><td>
-                 <a{on} href="{href}" title="Inspect job {id}">{task}
-                 <span class="job-id">{short}</span></a></td>
+                 <a{on} href="{href}" title="Inspect job {id}">{task}<span class="job-id">{short}</span></a></td>
                  <td class="n">{a}/{m}</td><td class="{state_class}">{st}</td>
                  <td class="wide dim">{progress}</td>
                  <td class="wide dim">{err}</td></tr>"#,
             on = current(p.job() == Some(&id)),
             href = p.link(None, None, &id),
-            short = &id[..8],
+            // UUIDv7 leads with the timestamp: the tail is what tells jobs apart.
+            short = &id[id.len() - 8..],
             task = esc(&j.task),
             a = j.attempt,
             m = j.max_attempts,
@@ -608,7 +616,7 @@ async fn render_job(state: &ApiState, p: &Params) -> Option<Event<PatchElements>
 
     // Retry ceilings from the row's policy; full jitter lands each retry below them.
     if !j.state.is_terminal() && j.attempt < j.max_attempts {
-        html.push_str(r#"<h2>retry schedule <span class="dim">· upper bound; the worker jitters below it</span></h2><div class="table-wrap"><table class="table"><tr><th>attempt</th><th>at most</th></tr>"#);
+        html.push_str(r#"<h2>retry schedule <span class="dim">· upper bound; the worker jitters below it</span></h2><div class="table-wrap"><table class="table table--fit"><tr><th>attempt</th><th>at most</th></tr>"#);
         for n in j.attempt..j.max_attempts.min(j.attempt + 6) {
             // unsigned_abs is exact: CHECKs keep the policy positive, `n.max(1) - 1` >= 0.
             let ceiling = u64::from(j.backoff_base_ms.unsigned_abs())

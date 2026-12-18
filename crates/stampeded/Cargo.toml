@@ -62,7 +62,9 @@ priority-machines.workspace = true
 rama = { workspace = true, optional = true }
 rama-http-backend = { workspace = true, optional = true }
 rama-x-threejs = { workspace = true, optional = true }
-atlas-monkey = { workspace = true, optional = true, features = ["theme-toggle"] }
+atlas-monkey = { workspace = true, optional = true, features = [
+    "base", "panels", "layout", "tables", "feedback", "controls", "theme-toggle",
+] }
 mcp-host = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }
 vitals-machines = { workspace = true, optional = true }
@@ -71,7 +73,6 @@ anyhow = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "test-util"] }
-atlas-monkey = { workspace = true, features = ["bundle"] }
 
 [[bin]]
 name = "stampeded"

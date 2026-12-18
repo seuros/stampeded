@@ -3,6 +3,7 @@
 //! Everyone else should enqueue with a plain `INSERT`, which is transactional.
 
 pub mod api;
+#[cfg(feature = "dashboard")]
 pub mod dashboard;
 pub mod trends;
 
@@ -74,13 +75,12 @@ where
 {
     use api::DashboardToken;
     use rama::Layer;
-    use rama::graceful::Shutdown;
+    use rama::graceful::Scope;
     use rama::http::layer::error_handling::ErrorHandlerLayer;
     #[cfg(feature = "game")]
     use rama::http::service::web::extract::Path;
     use rama::http::service::web::router::DefaultEndpointLayer;
     use rama::layer::ArcLayer;
-    use rama::rt::Executor;
     use rama::tcp::server::TcpListener;
     use rama_http_backend::server::HttpServer;
     #[cfg(feature = "game")]
@@ -88,8 +88,11 @@ where
 
     let app_router = {
         // Static assets are public; the pages that load them are not.
-        let r = router(state.clone())
-            // Datastar served from the binary, not a CDN.
+        let r = router(state.clone());
+
+        // Datastar served from the binary, not a CDN.
+        #[cfg(feature = "dashboard")]
+        let r = r
             .with_get("/dashboard/style.css", dashboard::style)
             .with_get("/dashboard/theme-toggle.js", dashboard::theme_toggle)
             .with_get("/dashboard/datastar.js", dashboard::script)
@@ -117,27 +120,31 @@ where
             .with_get("/game", game::index)
             .with_get("/game/stream", game::stream);
 
-        extend(
-            r.with_get("/dashboard", dashboard::index)
-                .with_get("/dashboard/stream", dashboard::stream),
-        )
+        #[cfg(feature = "dashboard")]
+        let r = r
+            .with_get("/dashboard", dashboard::index)
+            .with_get("/dashboard/stream", dashboard::stream);
+
+        extend(r)
     };
 
     // Router is neither Clone nor infallible; ArcLayer and ErrorHandlerLayer fix both.
     let app = (ArcLayer::new(), ErrorHandlerLayer::new()).into_layer(app_router);
     let sampler_shutdown = shutdown.clone();
-    // Without a graceful guard `serve` never returns and SIGTERM hangs the daemon.
-    let graceful = Shutdown::new(async move {
-        // Err means the sender is gone, which is a shutdown too.
-        let _ = shutdown.changed().await;
-    });
-    let exec = Executor::graceful(graceful.guard());
-    let service = HttpServer::auto(exec.clone()).service(app);
+    // Without a signal `serve` never returns and SIGTERM hangs the daemon. The grace is
+    // bounded: an open SSE stream must not keep the process alive.
+    let scope = Scope::new()
+        .with_signal(async move {
+            // Err means the sender is gone, which is a shutdown too.
+            let _ = shutdown.changed().await;
+        })
+        .with_grace(std::time::Duration::from_secs(10));
+    let service = HttpServer::auto(&scope).service(app);
 
     let addr = listener
         .local_addr()
         .map_or_else(|_| "an unknown address".to_owned(), |a| a.to_string());
-    let listener = TcpListener::from_tokio_tcp_listener(listener, exec);
+    let listener = TcpListener::from_tokio_tcp_listener(listener, &scope);
 
     // Sample while the dashboard is served, so history exists before anyone looks.
     let sampler = state.dashboard_token.is_some().then(|| {
@@ -151,11 +158,8 @@ where
     info!(%addr, "http api listening");
     listener.serve(service).await;
 
-    // Bounded: an open SSE stream must not keep the process alive.
-    let waited = graceful
-        .shutdown_with_limit(std::time::Duration::from_secs(10))
-        .await;
-    info!(?waited, "http api stopped");
+    let joined = scope.join().await;
+    info!(?joined, "http api stopped");
 
     // Awaited so a panicked sampler is reported, not silently frozen.
     if let Some(sampler) = sampler
