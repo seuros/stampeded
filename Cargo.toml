@@ -12,7 +12,7 @@ authors = ["Abdelkader Boudih"]
 [workspace.dependencies]
 # Path for the workspace, version for crates.io; release-please bumps both.
 stampeded = { path = "crates/stampeded", version = "0.18.0", default-features = false }
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time", "signal", "sync", "net"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "signal", "sync", "net"] }
 # No TLS backend here: each final artifact picks one (stampeded's `tls-aws-lc` /
 # `tls-ring`), so an app embedding the library keeps its own.
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "json", "macros", "migrate"] }
@@ -44,7 +44,7 @@ schemars = "1"
 # The machines family.
 state-machines = "0.36"
 chrono-machines = "0.13"
-breaker-machines = { version = "0.27.3", features = ["async"] }
+breaker-machines = { version = "0.27", features = ["async"] }
 throttle-machines = { version = "0.6.1", features = ["std"] }
 deadline-machines = { version = "0.6", features = ["tokio"] }
 # The queue planner.
@@ -53,7 +53,7 @@ behavior-machines-circuit = "0.6.3"
 # Which queue to claim from next.
 priority-machines = "0.7"
 # Host-vitals admission (disk, thermal), behind stampeded's `vitals` feature.
-vitals-machines = { version = "0.6.1", features = ["probe"] }
+vitals-machines = { version = "0.6", features = ["probe"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
