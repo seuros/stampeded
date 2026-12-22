@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/seuros/stampeded/compare/stampeded-v0.19.0...stampeded-v0.19.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **dashboard:** bump atlas-monkey to 0.6.0, drop hardcoded theme-toggle label ([918ccfb](https://github.com/seuros/stampeded/commit/918ccfbea018cec97d984a2ea8b5a1e13b175926))
+
 ## [0.19.0](https://github.com/seuros/stampeded/compare/stampeded-v0.18.0...stampeded-v0.19.0) (2026-12-18)
 
 
