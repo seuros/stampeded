@@ -38,7 +38,7 @@ mcp-host = { version = "0.39", features = ["macros", "stdio"] }
 # The game page's three.js, served under hashed URLs, and its Datastar glue.
 rama-x-threejs = "0.2"
 # The dashboard theme, served from the crate.
-atlas-monkey = { version = "0.4", default-features = false }
+atlas-monkey = { version = "0.6.0", default-features = false }
 schemars = "1"
 
 # The machines family.
